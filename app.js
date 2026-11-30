@@ -347,7 +347,7 @@ const V = {
             <button class="bt" data-tab="${nextTab}">${toggleLabel}</button>
             <button class="pill sm" data-a="logout">SAIR</button>
           </div>
-          <section class="hero compact"><img class="hydra-logo" src="HYDRA LOGO.png" alt="Logo Hydra FRC"><h1>CAMPEONATO 60+</h1></section>
+          <section class="hero compact"><img class="hydra-logo" src="imgs/HYDRA LOGO.png" alt="Logo Hydra FRC"><h1>CAMPEONATO 60+</h1></section>
           ${rt(rank(), true)}
         </div>`);
       }
