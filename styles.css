@@ -454,3 +454,19 @@ td.m a { color: #000; text-decoration: none; cursor: default; }
 .training-score-team .big { font-size: clamp(42px, 7vw, 64px); line-height: 1.1; margin: 12px 0 4px; }
 .training-score-team .row { gap: 8px; }
 .training-score-team .bt { flex: 1 1 130px; }
+
+
+/* Legibilidade das informações públicas do evento e do placar. */
+.evh .inf { font-size: 14px; line-height: 1.5; padding: 9px 12px; min-width: 270px; }
+.evb .loc { font-size: 15px; line-height: 1.5; padding: 10px 12px; }
+.evw .rw { font-size: 15px; line-height: 1.45; padding: 11px 14px; text-transform: none; }
+.evw .ft { font-size: 16px; line-height: 1.45; }
+.evw .ft th, .evw .ft td { padding: 11px 9px; }
+.evw .ft.img-big { font-size: 19px; }
+.evw .ft.img-big th, .evw .ft.img-big td { padding: 14px 12px; }
+@media (max-width: 600px) {
+  .evh .inf { font-size: 13px; }
+  .evb .loc { font-size: 14px; }
+  .evw .rw { font-size: 14px; }
+  .evw .ft { font-size: 14px; }
+}
