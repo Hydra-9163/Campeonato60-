@@ -112,19 +112,16 @@ const TORCIDA_CRITERIA = [
   ['conduta', 'Conduta e respeito']
 ];
 
-// O Juiz Geral utiliza os mesmos critérios de design e de conduta/torcida.
-const JUIZ_GERAL_CRITERIA = [...DESIGN_CRITERIA, ...TORCIDA_CRITERIA];
-
 const RO = {
   arbT: ['Árbitro de treino', ['teste']],
   arbQ: ['Árbitro de qualificação', ['mesaQ', 'quali']],
   inspetor: ['Inspetor', ['inspecao']],
   juizDesign: ['Juiz de Design', ['avDesign']],
   juizTorcida: ['Juiz de Torcida e Conduta', ['avTorcida']],
-  juizGeral: ['Juiz Geral', ['avGeral']],
+  juizGeral: ['Juiz Geral', ['avDesign', 'avTorcida']],
   cred: ['Credenciamento', ['cred']],
   imagem: ['Equipe de Imagem', ['placarS', 'premios']],
-  geral: ['Árbitro Chefe', ['usuarios', 'config', 'equipesA', 'cronograma', 'mesaT', 'mesaQ', 'inspecao', 'avDesign', 'avTorcida', 'avGeral', 'cred', 'placarS', 'premios']]
+  geral: ['Árbitro Chefe', ['usuarios', 'config', 'equipesA', 'cronograma', 'mesaT', 'mesaQ', 'inspecao', 'avDesign', 'avTorcida', 'cred', 'placarS', 'premios']]
 };
 
 const TN = {
@@ -136,7 +133,6 @@ const TN = {
   inspecao: 'Inspeção',
   avDesign: 'Avaliação de Design',
   avTorcida: 'Avaliação de Torcida e Conduta',
-  avGeral: 'Avaliação Geral (Design e Conduta)',
   cred: 'Credenciamento',
   placarS: 'Placar',
   premios: 'Prêmios',
@@ -245,12 +241,9 @@ function mt(k) {
     const x = kv(a, SO.c), y = kv(b, SO.c);
     return (x > y ? 1 : x < y ? -1 : 0) * SO.d;
   });
-  if (flt) {
-    const term = flt.toLocaleLowerCase('pt-BR');
-    ms = ms.filter(m => [...m.red, ...m.blue].some(n => String(n).toLocaleLowerCase('pt-BR').includes(term) || String(tm(n)?.name || '').toLocaleLowerCase('pt-BR').includes(term)));
-  }
-  const c = (l, cl) => l.map(n => `<td class="${cl}"><a data-team="${esc(n)}">${esc(tm(n)?.name || 'Equipe não cadastrada')}</a></td>`).join('');
-  return `<div class="ft"><div class="fb"><button class="rs" data-a="reset">Limpar</button><input data-f placeholder="Nº ou nome da equipe" value="${esc(flt)}"><button class="fl" data-a="filtrar">Filtrar</button></div><table><tr>${cs.map(([c, l]) => `<th data-sort="${c}">${l}<i>▲▼</i>`).join('')}` +
+  if (flt) ms = ms.filter(m => [...m.red, ...m.blue].includes(flt));
+  const c = (l, cl) => l.map(n => `<td class="${cl}"><a data-team="${esc(n)}">${esc(n)}</a>`).join('');
+  return `<div class="ft"><div class="fb"><button class="rs" data-a="reset">Limpar</button><input data-f placeholder="Nº da equipe" value="${esc(flt)}"><button class="fl" data-a="filtrar">Filtrar</button></div><table><tr>${cs.map(([c, l]) => `<th data-sort="${c}">${l}<i>▲▼</i>`).join('')}` +
     (ms.map(m => `<tr><td class="m"><a>${k == 'Q' ? 'Qualificação' : 'Treino'} ${m.n}</a>${m.st == 'live' ? ' · ao vivo' : ''}<td>${esc(m.time)}${c(m.red, 'r')}${c(m.blue, 'b')}${k == 'Q' ? (m.st == 'wait' ? '<td>–<td>–' : `<td class="R">${m.rs}<td class="B">${m.bs}`) : ''}`).join('') ||
     `<tr><td colspan="${cs.length}">Nenhuma partida publicada.</td>`) + '</table></div>';
 }
@@ -334,7 +327,7 @@ const V = {
   evento() {
     const c = cf(), b = (k, l) => `<button class="${sub == k ? 'on' : ''}" data-sub="${k}">${l}</button>`;
     const body = sub == 'equipes'
-      ? S.teams.sort((a, b) => a.n - b.n).map(t => `<div class="rw"><span><b>#${esc(t.n)}</b> · ${esc(t.name)}</span><span>${t.unit ? 'Unidade ' + esc(t.unit) : ''}</span></div>`).join('') || '<p style="padding:10px">Nenhuma equipe cadastrada.</p>'
+      ? S.teams.sort((a, b) => a.n - b.n).map(t => `<div class="rw"><span>${esc(t.name)}</span><span>${t.unit ? 'Unidade ' + esc(t.unit) : ''}</span></div>`).join('') || '<p style="padding:10px">Nenhuma equipe cadastrada.</p>'
       : sub == 'teste' ? trainingMatchesView(false) : sub == 'quali' ? mt('Q') : `<div style="padding:8px 4px" class="g">${awp()}</div>`;
     return ch(`<div class="evw"><div class="volt"><button class="pill sm" data-go="home">VOLTAR</button></div><div class="panel"><div class="evh"><h2>${esc(c.nome)}</h2><div class="inf">Horário do Evento - ${esc(c.ini.replace(':00', 'h'))} às ${esc(c.fim.replace(':00', 'h'))}<br>Data do Evento - ${esc(c.data)}<br>Capacidade do Evento - ${c.max} equipes</div></div><div class="evb"><div class="loc">${esc(c.local || 'Localização completa do evento')}</div><div class="nv">${b('teste', 'Partidas de Teste')}${b('premios', 'Prêmios')}${b('quali', 'Partidas de Qualificação')}${b('equipes', 'Equipes')}</div></div>${body}</div></div>`);
   },
@@ -403,7 +396,9 @@ const mesa = k => {
     ? `<label class="row" style="gap:6px"><span>Duração da partida (min):</span><input type="number" min="0.5" max="60" step="0.5" style="width:76px" data-dur="${mid(m)}" value="${esc(durMin)}"></label>`
     : `<span>Duração: <b>${durMin} min</b></span>`;
 
-  const restartBtn = `<button class="bt gr" data-a="restart">Reiniciar partida</button>`;
+  const restartBtn = k === 'T'
+    ? `<button class="bt gr" data-a="restart">Reiniciar partida</button>`
+    : (m.st == 'done' ? '<button class="bt gr" data-a="reopen">Reabrir</button>' : '');
 
   return `<div class="cd frm"><div class="row" style="justify-content:space-between">
     <select data-selm="${k}">${opts(ms.map(x => [k + x.n, (k == 'T' ? 'Treino ' : 'Qualificação ') + x.n + ' · ' + x.time + (x.st == 'done' ? ' (concluída)' : x.st == 'live' ? ' (ao vivo)' : '')]), k + m.n)}</select>
@@ -426,17 +421,16 @@ function judgeEvalView(mode) {
   if (!a.length) return login('Nenhuma equipe credenciada como presente ainda.');
   if (!tm(sel) || !tm(sel).present) sel = a[0].n;
 
-  const criteria = mode === 'design' ? DESIGN_CRITERIA : mode === 'geral' ? JUIZ_GERAL_CRITERIA : TORCIDA_CRITERIA;
-  const targetRole = mode === 'design' ? 'juizDesign' : mode === 'geral' ? 'juizGeral' : 'juizTorcida';
-  const title = mode === 'design' ? 'Avaliação de Design' : mode === 'geral' ? 'Avaliação Geral · Design, Torcida e Conduta' : 'Avaliação de Torcida e Conduta';
+  const criteria = mode === 'design' ? DESIGN_CRITERIA : TORCIDA_CRITERIA;
+  const targetRole = mode === 'design' ? 'juizDesign' : 'juizTorcida';
+  const title = mode === 'design' ? 'Avaliação de Design' : 'Avaliação de Torcida e Conduta';
 
   const o = S.judge.find(j => j.team == sel && j.uid == me.id) || { sc: {}, obs: '' };
   const myVals = criteria.map(([k]) => o.sc?.[k]).filter(x => x != null && x !== '');
   const myAvg = myVals.length ? (myVals.reduce((acc, v) => acc + +v, 0) / myVals.length).toFixed(1) : '–';
 
   const registeredJudges = (S.users || []).filter(u => u.role === targetRole);
-  const allowedJudgeIds = new Set([me.id, ...registeredJudges.map(u => 'u-' + u.user)]);
-  const scoredForTeam = S.judge.filter(j => j.team == sel && allowedJudgeIds.has(j.uid));
+  const scoredForTeam = S.judge.filter(j => j.team == sel);
 
   const combinedRows = [
     ...registeredJudges.map(u => {
@@ -507,7 +501,7 @@ function trainingMatchesView(staff = false) {
   const teamOptions = [...S.teams].sort((a, b) => String(a.n).localeCompare(String(b.n), 'pt-BR', { numeric: true }));
   const form = staff && role === 'arbT' ? (teamOptions.length ? `
     <div class="cd frm"><h3>Reservar partida de treino</h3>
-      <p>O árbitro de treino escolhe uma ou duas equipes e o horário. As partidas acontecem no dia do evento. Não há limite de partidas simultâneas nem duração fixa.</p>
+      <p>O árbitro de treino escolhe uma ou duas equipes e o horário. Todas as partidas acontecem no dia 3. Não há limite de partidas simultâneas nem duração fixa.</p>
       <div class="g">
         <label>Equipe 1<br><select id="trainTeam1">${opts(teamOptions.map(t => [t.n, `${t.n} · ${t.name}`]), teamOptions[0].n)}</select></label>
         <label>Equipe 2 (opcional)<br><select id="trainTeam2"><option value="">Sem segunda equipe</option>${opts(teamOptions.map(t => [t.n, `${t.n} · ${t.name}`]), '')}</select></label>
@@ -532,7 +526,7 @@ function trainingMatchesView(staff = false) {
           <button class="bt gr" data-tundo="${esc(n)}">Desfazer</button>
         </div></div>`;
     }).join('');
-    return `<div class="cd"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Placar da partida · ${esc(selected.time)}</h3><button class="bt gr" data-a="closeTrainingScore">Fechar placar</button></div>
+    return `<div class="cd"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Placar da partida · ${esc(selected.time)} · Dia 3</h3><button class="bt gr" data-a="closeTrainingScore">Fechar placar</button></div>
       <p class="mu">Cada equipe tem seu próprio placar. Os pontos não são enviados, salvos no banco ou contabilizados no ranking oficial.</p><div class="g">${rows}</div>
       <div class="row"><button class="bt" data-tstatus="${esc(selected.id)}|in_progress" ${selected.status === 'in_progress' ? 'disabled' : ''}>Iniciar partida</button><button class="bt gr" data-tstatus="${esc(selected.id)}|done" ${selected.status === 'done' ? 'disabled' : ''}>Finalizar partida</button></div>
     </div>`;
@@ -541,10 +535,10 @@ function trainingMatchesView(staff = false) {
   const list = matches.length ? matches.map(m => {
     const names = (m.teams || []).map(n => `${esc(n)} · ${esc(tm(n)?.name || 'Equipe')}`).join(' + ');
     const mine = m.createdBy ? ` · Árbitro: ${esc(m.createdBy)}` : '';
-    return `<article class="test-reservation-card"><div class="test-reservation-main"><strong>${names}</strong><span>Horário · ${esc(m.time)}</span>${m.note ? `<small>${esc(m.note)}</small>` : ''}<small>${trainingStatusLabel(m.status)}${mine}</small></div>
+    return `<article class="test-reservation-card"><div class="test-reservation-main"><strong>${names}</strong><span>Dia 3 · ${esc(m.time)}</span>${m.note ? `<small>${esc(m.note)}</small>` : ''}<small>${trainingStatusLabel(m.status)}${mine}</small></div>
       ${staff ? `<div class="row"><button class="bt" data-tmatch="${esc(m.id)}">${selectedTrainingMatch === m.id ? 'Placar aberto' : 'Abrir placar'}</button>${role === 'arbT' || role === 'geral' ? `<button class="bt gr" data-tdel="${esc(m.id)}">Excluir</button>` : ''}</div>` : `<span class="test-reservation-status">${trainingStatusLabel(m.status)}</span>`}</article>`;
   }).join('') : '<p class="mu">Ainda não há partidas de treino reservadas.</p>';
-  return `<section class="test-reservations"><div class="test-reservations-heading"><div><h3>Partidas de teste</h3><p>Uma ou duas equipes por partida. Horários simultâneos são permitidos.</p></div></div>${form}${scoreView}<div class="cd"><h3>${staff ? 'Partidas reservadas' : 'Programação de partidas de teste'}</h3><div class="test-reservation-list">${list}</div></div></section>`;
+  return `<section class="test-reservations"><div class="test-reservations-heading"><div><h3>Partidas de teste · Dia 3</h3><p>Uma ou duas equipes por partida. Horários simultâneos são permitidos.</p></div></div>${form}${scoreView}<div class="cd"><h3>${staff ? 'Partidas reservadas' : 'Programação de partidas de teste'}</h3><div class="test-reservation-list">${list}</div></div></section>`;
 }
 
 const P = {
@@ -608,8 +602,7 @@ const P = {
       h.map(i => `<tr><td>${esc(i.hora)}<td>${esc(OBJ.find(o => o[0] == i.obj)?.[1])}${i.desc ? ' – ' + esc(i.desc) : ''}<td>${i.ok ? '<span class="ok">Aprovada</span>' : '<span class="no">Pendente</span>'}<td>${esc(i.by)}`).join('') + '</table></div>';
   },
   avDesign: () => judgeEvalView('design'),
-  avTorcida: () => judgeEvalView('torcida'),
-  avGeral: () => judgeEvalView('geral')
+  avTorcida: () => judgeEvalView('torcida')
 };
 
 P.cred = () => {
@@ -851,7 +844,7 @@ const H = {
     render(true);
   },
   async createTrainingMatch() {
-    if (role !== 'arbT') return toast('Somente árbitros de treino podem reservar partidas.');
+    if (role !== 'arbT' && role !== 'geral') return toast('Somente árbitros de treino podem reservar partidas.');
     const first = ($('#trainTeam1')?.value || '').trim();
     const second = ($('#trainTeam2')?.value || '').trim();
     const time = ($('#trainTime')?.value || '').trim();

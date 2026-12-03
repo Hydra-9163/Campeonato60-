@@ -275,6 +275,8 @@ app.post('/api/users', requireAuth, async (req, res) => {
   try {
     const { action, user: userName, role, password } = req.body || {};
     if (!userName || !role) return res.status(400).json({ error: 'Usuário e função são obrigatórios.' });
+    const allowedRoles = ['arbT', 'arbQ', 'inspetor', 'juizDesign', 'juizTorcida', 'juizGeral', 'cred', 'imagem', 'geral'];
+    if (!allowedRoles.includes(role)) return res.status(400).json({ error: 'Função de usuário inválida.' });
     const state = await readStoredState() || { teams: [], matches: [], insp: [], judge: [], cfg: {}, aw: {}, users: [] };
     state.users = Array.isArray(state.users) ? state.users : [];
     const index = state.users.findIndex(u =>
